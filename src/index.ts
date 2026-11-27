@@ -26,7 +26,7 @@ import {
   McpError,
 } from '@modelcontextprotocol/sdk/types.js';
 
-const VERSION = '1.8.1';
+const VERSION = '1.8.2';
 const API_BASE = process.env.EMISSION_FACTORS_API_BASE || 'https://emission-factors.com';
 
 async function api(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -64,7 +64,7 @@ const TOOLS = [
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code (e.g. \"94105\"); ZIP+4 accepted",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         },
         "year": {
           "type": "string",
@@ -96,6 +96,14 @@ const TOOLS = [
         "lon": {
           "type": "number",
           "description": "Longitude (decimal degrees)"
+        },
+        "year": {
+          "type": "string",
+          "enum": [
+            "2023",
+            "2024"
+          ],
+          "description": "eGRID edition: 2023 (default, EPA) or 2024 (Cornerstone run of EPA code, non-EPA). Pass 2023 to pin it."
         }
       },
       "required": [
@@ -117,7 +125,7 @@ const TOOLS = [
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^\\d{5}(-?\\d{4})?$"
+            "pattern": "^\\d{3,5}(-?\\d{4})?$"
           },
           "description": "Array of US ZIP codes (5 digits or ZIP+4)",
           "maxItems": 100
@@ -125,6 +133,14 @@ const TOOLS = [
         "full": {
           "type": "boolean",
           "description": "Return complete candidate records (all pollutants, generation mix) instead of compact rows. Default false."
+        },
+        "year": {
+          "type": "string",
+          "enum": [
+            "2023",
+            "2024"
+          ],
+          "description": "eGRID edition: 2023 (default, EPA) or 2024 (Cornerstone run of EPA code, non-EPA; location-based only). Pass 2023 to pin it."
         }
       },
       "required": [
@@ -144,7 +160,7 @@ const TOOLS = [
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code (ZIP+4 accepted)",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         },
         "kwh": {
           "type": "number",
@@ -183,7 +199,7 @@ const TOOLS = [
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code (or use ba parameter)",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         },
         "ba": {
           "type": "string",
@@ -210,7 +226,7 @@ const TOOLS = [
   },
   {
     "name": "plant_emissions",
-    "description": "Get emissions from EPA Clean Air Markets Division (CAMD) for a specific US power plant or a state: fossil units over 25 MW reporting to the Acid Rain Program and CSAPR. Per facility returns total CO2 (short tons), gross generation (MWh), heat input (mmBtu), NOx and SO2 (lb), primary fuel type, operating hours, and derived emissions rate (kg CO2/MWh). CAMD publishes by quarter, so the default window is the last 7 days of the latest published quarter (latest_published_date in the response); later dates are not available yet. Default output is a per-facility summary from daily data; format=hourly returns unit-hour records for small windows. Use for plant-specific carbon accounting, state-level fossil emissions and \"dirtiest plants in [state]\" queries.",
+    "description": "Get emissions from EPA Clean Air Markets Division (CAMD) for a specific US power plant or a state: fossil units over 25 MW reporting to the Acid Rain Program and CSAPR. Per facility returns total CO2 (short tons), gross generation (MWh), heat input (mmBtu), NOx and SO2 (lb), primary fuel type, operating hours, and derived emissions rate (kg CO2/MWh). CAMD publishes by quarter, so the default window is the last 7 days of the latest published quarter (latest_published_date in the response); later dates are not available yet. Default output is a per-facility summary from daily data; format=hourly returns unit-hour records for small windows. Use for plant-specific carbon accounting, state-level fossil emissions and \"dirtiest plants in [state]\" queries. For a ranking of the biggest emitters, pass a whole quarter (begin and end): 7 days can misrank plants that were briefly offline.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -260,14 +276,14 @@ const TOOLS = [
   },
   {
     "name": "utility_tariff",
-    "description": "Get the actual utility-specific electricity rate (not state average) for a US ZIP code or named utility. Returns the current default tariff with effective rate ($/kWh), fixed monthly charge, tier count, TOU indicator, and effective date. Data source: OpenEI URDB (NREL-hosted). With a ZIP, matches the ZIP's utility by EIA ID. Returns currently-effective tariffs; when URDB has none flagged as default (common for Commercial/Industrial) it returns the most recent ones and says so in warnings, including when the newest available tariff has expired. Does not cover Texas retail electric providers (deregulated market) - use electricity_rate there.",
+    "description": "Get the actual utility-specific electricity rate (not state average) for a US ZIP code or named utility. Returns the current default tariff with effective rate ($/kWh), fixed monthly charge, tier count, TOU indicator, and effective date. Data source: OpenEI URDB (NREL-hosted). With a ZIP, matches the ZIP's utility by EIA ID. Returns currently-effective tariffs; when URDB has none flagged as default (common for Commercial/Industrial) it returns the most recent ones and says so in warnings, including when the newest available tariff has expired. Does not cover Texas retail electric providers (deregulated market) - use electricity_rate there. effective_rate_usd_per_kwh is energy only and excludes demand charges (demand_charge_usd_per_kw), which can add a large share for big loads. A rate_check field flags a rate over 3x the EIA-861 average of that utility for the sector, which is usually a URDB entry error: do not quote it without the rate sheet of the utility. Some utilities file large-customer tariffs under Commercial in URDB (for example SRP in Arizona): if Industrial returns only small or experimental tariffs, also try Commercial. The ZIP-to-utility list (OpenEI, EIA-861 2023) can miss a utility; if the expected one is absent, query it by name or eiaid.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         },
         "utility": {
           "type": "string",
@@ -311,7 +327,7 @@ const TOOLS = [
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         }
       },
       "required": [
@@ -324,7 +340,7 @@ const TOOLS = [
   },
   {
     "name": "compare_sites",
-    "description": "Compare and rank 2-25 candidate US sites (ZIP codes) for a facility, data center or EV/flexible load on grid carbon and electricity cost in one call. Per site: eGRID CO2e kg/kWh (location-based), Green-e residual mix (market-based), carbon-free %, $/kWh for the sector (the state's latest full-year average, EIA-861 annual; the ZIP's own 2023 utility average is shown as a reference), and the cleanest daily window from the 7-day hourly profile of its balancing authority, in the ZIP's local time. lowest_cost and best_combined are null unless every site has a rate. With annual_kwh, also annual tCO2e and cost. Returns competition ranks by carbon, cost and combined, gap percentages, and best_* = null with *_tied lists when sites tie.",
+    "description": "Compare and rank 2-25 candidate US sites (ZIP codes) for a facility, data center or EV/flexible load on grid carbon and electricity cost in one call. Per site: eGRID CO2e kg/kWh (location-based), Green-e residual mix (market-based), carbon-free %, $/kWh for the sector (the state's latest full-year average, EIA-861 annual; the ZIP's own 2023 utility average is shown as a reference), and the cleanest daily window from the 7-day hourly profile of its balancing authority, in the ZIP's local time. lowest_cost and best_combined are null unless every site has a rate, and every winner is null if any ZIP cannot be looked up. With annual_kwh, also annual tCO2e and cost. Returns competition ranks by carbon, cost and combined, gap percentages, and best_* = null with *_tied lists when sites tie.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -332,7 +348,7 @@ const TOOLS = [
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^\\d{5}(-?\\d{4})?$"
+            "pattern": "^\\d{3,5}(-?\\d{4})?$"
           },
           "minItems": 2,
           "maxItems": 25,
@@ -380,7 +396,7 @@ const TOOLS = [
         "zip": {
           "type": "string",
           "description": "5-digit US ZIP code (or use ba)",
-          "pattern": "^\\d{5}(-?\\d{4})?$"
+          "pattern": "^\\d{3,5}(-?\\d{4})?$"
         },
         "ba": {
           "type": "string",
@@ -493,7 +509,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
           throw new McpError(ErrorCode.InvalidParams, 'lat and lon must be numbers');
         }
-        result = await api(`/api/lookup/by-coordinates?lat=${lat}&lon=${lon}`);
+        const yq = a.year != null && a.year !== '' ? `&year=${encodeURIComponent(String(a.year))}` : '';
+        result = await api(`/api/lookup/by-coordinates?lat=${lat}&lon=${lon}${yq}`);
         break;
       }
       case 'lookup_batch': {
@@ -501,7 +518,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (zips.length === 0) throw new McpError(ErrorCode.InvalidParams, 'zips must be a non-empty array');
         if (zips.length > 100) throw new McpError(ErrorCode.InvalidParams, 'zips array exceeds 100 items');
         const full = a.full === true || a.full === 'true';
-        result = await api('/api/lookup/batch', { method: 'POST', body: JSON.stringify({ zips, compact: !full, envelope: true }) });
+        const year = a.year != null && a.year !== '' ? { year: String(a.year) } : {};
+        result = await api('/api/lookup/batch', { method: 'POST', body: JSON.stringify({ zips, compact: !full, envelope: true, ...year }) });
         break;
       }
       case 'calculate_emissions': {
