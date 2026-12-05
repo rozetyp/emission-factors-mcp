@@ -26,7 +26,7 @@ import {
   McpError,
 } from '@modelcontextprotocol/sdk/types.js';
 
-const VERSION = '1.8.2';
+const VERSION = '1.8.3';
 const API_BASE = process.env.EMISSION_FACTORS_API_BASE || 'https://emission-factors.com';
 
 async function api(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -57,7 +57,7 @@ async function api(path: string, init: RequestInit = {}): Promise<unknown> {
 const TOOLS = [
   {
     "name": "lookup_emission_factor",
-    "description": "Look up EPA eGRID electricity emission factors for a US ZIP code. Returns CO2e (kg/kWh and lb/MWh), CO2, CH4, N2O, NOx, SO2, non-baseload rate, carbon-free %, generation mix (coal/gas/nuclear/hydro/wind/solar etc.), eGRID subregion code, the data year, and the Green-e residual mix rate (the market-based Scope 2 factor). For Scope 2 emissions from a kWh total, use calculate_emissions, which does the arithmetic for both methods.",
+    "description": "Look up EPA eGRID electricity emission factors for a US ZIP code. Returns CO2e (kg/kWh and lb/MWh), CO2, CH4, N2O, NOx, SO2, non-baseload rate, carbon-free %, generation mix (coal/gas/nuclear/hydro/wind/solar etc.), eGRID subregion code, the data year, and the Green-e residual mix rate (the market-based Scope 2 factor), and the T&D-loss factor (td_loss_co2e_kg_per_kwh, Scope 3 category 3, not Scope 2). For Scope 2 emissions from a kWh total, use calculate_emissions, which does the arithmetic for both methods.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -153,7 +153,7 @@ const TOOLS = [
   },
   {
     "name": "calculate_emissions",
-    "description": "Calculate Scope 2 CO2e for a facility from its ZIP and kWh, using both GHG Protocol methods: location-based (eGRID subregion rate) and market-based (Green-e residual mix applied to kWh not covered by RECs, PPAs or green tariffs). Returns kg CO2e for each method with the factors used.",
+    "description": "Calculate Scope 2 CO2e for a facility from its ZIP and kWh, using both GHG Protocol methods: location-based (eGRID subregion rate) and market-based (Green-e residual mix applied to kWh not covered by RECs, PPAs or green tariffs). Returns kg CO2e for each method with the factors used, plus T&D losses (td_loss.co2e_kg, Scope 3 category 3) reported separately.",
     "inputSchema": {
       "type": "object",
       "properties": {
