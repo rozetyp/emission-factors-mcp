@@ -23,6 +23,7 @@ Once connected, your agent can answer things like:
 - *"Which are the dirtiest power plants in Texas by CO2 over the last week?"*
 - *"Rank Ashburn VA, Abilene TX and The Dalles OR for a 10 MW data center on carbon and power cost."*
 - *"Our plant burns 40,000 therms of gas and 3,000 gallons of diesel a year - what's our Scope 1?"*
+- *"We paid $12,000 for janitorial services and $40,000 for trucking last year - what's the Scope 3 estimate?"*
 - *"What's the actual PG&E residential tariff for 94105, not the state average?"*
 
 ## Why use it
@@ -109,7 +110,7 @@ Optional environment variable: `EMISSION_FACTORS_API_BASE` (defaults to `https:/
 
 ## Tools
 
-Eleven tools, keyed by US ZIP code (or a direct code where noted). The remote server and this stdio build expose the same set.
+Twelve tools, keyed by US ZIP code (or a direct code where noted). The remote server and this stdio build expose the same set.
 
 | Tool | Purpose | Key inputs |
 |------|---------|------------|
@@ -124,6 +125,7 @@ Eleven tools, keyed by US ZIP code (or a direct code where noted). The remote se
 | `compare_sites` | Rank 2-25 candidate sites on grid carbon, $/kWh and cleanest daily window | `zips[]`, `annual_kwh`, `sector` |
 | `cleanest_hours` | Cleanest N-hour window of the day to run a flexible load, in local time | `zip` or `ba`, `duration` |
 | `calculate_fuel_emissions` | Scope 1 CO2e for fuels burned on site (EPA GHG Emission Factors Hub) | `items[]`: `fuel`, `quantity`, `unit` |
+| `spend_emission_factors` | Spend-based Scope 3 factors (kg CO2e per USD) by NAICS code or keyword; kg CO2e for a spend | `naics` or `q`, `usd` |
 
 All tools return JSON. See [full API docs](https://emission-factors.com/api-docs) for exact response shapes.
 
@@ -136,6 +138,7 @@ All tools return JSON. See [full API docs](https://emission-factors.com/api-docs
 | Grid emission factors | EPA eGRID2023 Rev2 (+ eGRID2024 from Cornerstone via year=2024) | Annual, location-based, 27 subregions |
 | Residual mix (market-based Scope 2) | Green-e Residual Mix 2025 (2023 data) | Per eGRID subregion |
 | Fuel combustion factors (Scope 1) | GHG Emission Factors Hub 2026 (Cornerstone, successor to EPA's Hub); EPA 2025 via `edition` | 63 fuels, AR6 GWPs (AR5 for 2025) |
+| Spend-based Scope 3 factors | Supply Chain GHG Emission Factors v1.4.0 (Cornerstone; EPA's last edition was v1.3) | 1,016 NAICS codes, kg CO2e per 2024 USD, AR6 |
 | Retail electricity rates | EIA Form 861 | State-level monthly average by sector |
 | Hourly grid carbon intensity | EIA-930 | Derived from hourly fuel mix, ~24h lag |
 | Plant-level emissions | EPA CAMD | fossil units >25 MW, published quarterly (45+ days after quarter end) |

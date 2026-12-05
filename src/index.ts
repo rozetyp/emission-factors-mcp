@@ -26,7 +26,7 @@ import {
   McpError,
 } from '@modelcontextprotocol/sdk/types.js';
 
-const VERSION = '1.8.3';
+const VERSION = '1.9.0';
 const API_BASE = process.env.EMISSION_FACTORS_API_BASE || 'https://emission-factors.com';
 
 async function api(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -468,6 +468,31 @@ const TOOLS = [
     "annotations": {
       "readOnlyHint": true
     }
+  },
+  {
+    "name": "spend_emission_factors",
+    "description": "Spend-based Scope 3 emission factors (purchased goods and services, capital goods): kg CO2e per US dollar spent, by 2017 NAICS code, from the Supply Chain GHG Emission Factors v1.4.0 (Cornerstone, successor to EPA's v1.3; 2024 USD, purchaser price, IPCC AR6). Pass naics (6 digits for one code, 2-5 digits for every code under it) or q (keywords that must appear in the NAICS title, e.g. \"janitorial\", \"trucking\"), and usd with a 6-digit naics for kg CO2e. Map each purchase to the closest NAICS title yourself, using q with word roots (cater, print, air) to find candidates. For a purchased good, use the code of the industry that makes it (322121 paper mills for printer paper, 337214 for office furniture), not a wholesaler (NAICS 42) or store (44-45): those codes cover only the trader's own service, and the with-margins factor already includes the trade margin. Freight and travel (NAICS 48-49) usually go in Scope 3 category 4 or 6. Electricity is not here: it is Scope 2 (calculate_emissions).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "naics": {
+          "type": "string",
+          "description": "2-6 digit 2017 NAICS code, e.g. 561720 (janitorial services) or 4841 (general freight trucking)"
+        },
+        "q": {
+          "type": "string",
+          "description": "Keywords that must all appear in the NAICS title, e.g. \"computer programming\""
+        },
+        "usd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Spend in USD at purchaser price (what was paid), with a 6-digit naics"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
   }
 ];
 
@@ -590,6 +615,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const items = Array.isArray(a.items) ? a.items : (a.fuel ? [{ fuel: a.fuel, quantity: a.quantity, unit: a.unit }] : []);
         if (items.length === 0) throw new McpError(ErrorCode.InvalidParams, 'items must be a non-empty array of { fuel, quantity, unit }');
         result = await api('/api/fuel-emissions', { method: 'POST', body: JSON.stringify({ items, ...(a.edition != null ? { edition: String(a.edition) } : {}) }) });
+        break;
+      }
+      case 'spend_emission_factors': {
+        if (a.naics == null && a.q == null) throw new McpError(ErrorCode.InvalidParams, 'provide naics (2-6 digits) or q (keywords)');
+        const qs = new URLSearchParams();
+        for (const k of ['naics', 'q', 'usd']) if (a[k] != null && a[k] !== '') qs.set(k, String(a[k]));
+        result = await api(`/api/spend-factors?${qs}`);
         break;
       }
       default:
